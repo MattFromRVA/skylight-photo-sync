@@ -11,6 +11,28 @@ that same API, chosen by `[delivery] method = "email" | "api"`, with email kept 
 fallback. Live checks against Matt's real Amazon and Skylight accounts (#44) need Matt; an agent
 cannot do them.
 
+## Layout: a shared core plus extensions
+
+The repo is becoming a home for several Skylight add-ons; photo sync is the first and, so far, the
+only one. Design: `docs/superpowers/specs/2026-11-30-skylight-extensions-restructure-design.md`.
+
+- `src/Skylight.Core`: what every extension shares (Skylight API client and sign-in gate, secrets and
+  Keychain, TOML reading, mail, alerts, `AppPaths`, logging, `ISkylightExtension`). Nothing
+  photo-specific goes here.
+- `src/Skylight.Scheduling`: launchd.
+- `src/Skylight.Extensions.PhotoSync`: Amazon source, imaging, batching, delivery, rotation, state
+  and the photo sync commands.
+- `src/Skylight.Cli`: the host, packed as the `skylight-sync` tool (package id `SkylightPhotoSync`).
+  `App.Extensions` lists the extensions it ships.
+- `tests/`: one `*.Tests` project per source project, plus `Skylight.TestSupport` (fakes and
+  `Fixtures/`).
+
+References go one way: `Cli` → extensions → `Scheduling` → `Core`. An extension never references
+another extension. A new extension is a new `src/Skylight.Extensions.<Name>` project implementing
+`ISkylightExtension`, one entry in `App.Extensions`, and its own test project. The installed names
+(the `skylight-sync` command, the package id, `~/.config/skylight-photo-sync`, Keychain item names,
+the launchd label) are deliberately unchanged; do not rename them in passing.
+
 ## Read first
 
 1. `docs/superpowers/specs/2026-11-02-skylight-photo-sync-design.md`: what we are building and why

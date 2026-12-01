@@ -50,7 +50,7 @@ release is cut the command reports that the package cannot be found. Install fro
 ```bash
 git clone https://github.com/MattFromRVA/skylight-photo-sync.git
 cd skylight-photo-sync
-dotnet pack src/SkylightPhotoSync -c Release -o ./artifacts
+dotnet pack src/Skylight.Cli -c Release -o ./artifacts
 dotnet tool install --global SkylightPhotoSync --add-source ./artifacts
 ```
 
@@ -61,7 +61,7 @@ old cached package; remove both first:
 ```bash
 dotnet tool uninstall --global SkylightPhotoSync
 rm -rf ~/.nuget/packages/skylightphotosync
-dotnet pack src/SkylightPhotoSync -c Release -o ./artifacts
+dotnet pack src/Skylight.Cli -c Release -o ./artifacts
 dotnet tool install --global SkylightPhotoSync --add-source ./artifacts
 ```
 

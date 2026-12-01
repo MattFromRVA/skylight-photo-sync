@@ -80,7 +80,7 @@ only the `amazon-photos` library.
 
 ### What the tool already sees (from the recorded fixtures)
 
-The fixtures recorded from Matt's account on 2026-11-06 (`tests/SkylightPhotoSync.Tests/Fixtures/Amazon/`)
+The fixtures recorded from Matt's account on 2026-11-06 (`tests/Skylight.TestSupport/Fixtures/Amazon/`)
 carry fields that hint at cross-account content:
 
 - Every node has `xAccntParents` and `xAccntParentMap` ("cross-account parents", going by the
@@ -102,7 +102,7 @@ someone else. **(unverified)**
 ### A second device login
 
 From the device-login notes in `docs/research-notes.md` and the code in
-`src/SkylightPhotoSync/Sources/Amazon/`:
+`src/Skylight.Extensions.PhotoSync/Sources/Amazon/`:
 
 - **Mechanics: known.** `login` builds a PKCE sign-in URL for a fresh 40-character serial, the
   person signs in to *their* Amazon account in a browser (with their two-factor prompt), the pasted

@@ -1,0 +1,8 @@
+<Project>
+
+  <ItemGroup>
+    <!-- The tool runs on macOS (and Linux CI), never Windows, so tests may call the Unix file-mode APIs directly. -->
+    <SupportedPlatform Remove="windows" />
+  </ItemGroup>
+
+</Project>

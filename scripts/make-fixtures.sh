@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates the image fixtures under tests/SkylightPhotoSync.Tests/Fixtures/Images.
+# Regenerates the image fixtures under tests/Skylight.TestSupport/Fixtures/Images.
 #
 # macOS only: every image is produced by the built-in `sips` tool (ImageIO), so no image
 # library is needed. The seed is a hand-written 64x48 24-bit BMP gradient; EXIF segments are
@@ -23,7 +23,7 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
 fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-out="$root/tests/SkylightPhotoSync.Tests/Fixtures/Images"
+out="$root/tests/Skylight.TestSupport/Fixtures/Images"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$out"

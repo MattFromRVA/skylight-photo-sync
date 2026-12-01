@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Skylight.Cli/Skylight.Cli.csproj" />
+  </ItemGroup>
+
+</Project>

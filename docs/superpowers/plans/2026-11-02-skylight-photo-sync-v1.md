@@ -38,42 +38,68 @@ Inputs the spec implies but no single task's tests would naturally exercise. Eac
 
 ## File structure
 
+Restructured on 2026-11-30 into a shared core plus extensions; see
+`docs/superpowers/specs/2026-11-30-skylight-extensions-restructure-design.md`. The tasks below were
+written against the old single project (`src/SkylightPhotoSync`), so their relative file paths
+(`Config/Secrets.cs`, `tests/.../FooTests.cs`) now resolve under the project shown here.
+
 ```
-SkylightPhotoSync.sln
+Skylight.sln
 Directory.Build.props                 shared: net10.0, nullable, warnaserror, implicit usings
 .editorconfig
 .github/workflows/ci.yml
-src/SkylightPhotoSync/
-  SkylightPhotoSync.csproj            PackAsTool, ToolCommandName skylight-sync
-  Program.cs                          -> App.RunAsync(args, Console.Out, Console.Error)
-  App.cs                              builds the System.CommandLine root; RunAsync
+src/Skylight.Core/                    shared by every extension
   AppPaths.cs                         Resolve() honoring SKYLIGHT_SYNC_HOME
-  Infrastructure/IProcessRunner.cs    Run(file, args) -> ProcessResult(ExitCode, StdOut, StdErr)
-  Infrastructure/ProcessRunner.cs
-  Config/AppConfig.cs                 records: SourceConfig, LimitsConfig, ImageConfig, EmailConfig, SmtpConfig, AlertsConfig, ScheduleConfig; enum SourceMode
-  Config/Secrets.cs
-  Config/ConfigLoader.cs              LoadConfig, LoadSecrets, WriteSecrets; ConfigException
+  Logging.cs
+  Infrastructure/IProcessRunner.cs  ProcessRunner.cs
+  Config/Secrets.cs  SecretStore.cs  SecretStores.cs  SecretsToml.cs  IKeychain.cs  SecurityCliKeychain.cs
+  Config/TomlReader.cs  ConfigException.cs  SmtpConfig.cs
+  Mail/IMailer.cs  SmtpMailer.cs  SendFailedException.cs
+  Alerts/INotifier.cs  OsascriptNotifier.cs  Alerter.cs  AlertKind.cs  IAlertLog.cs
+  Api/ISkylightClient.cs  SkylightClient.cs  SkylightSignInGate.cs  ISkylightSignInLog.cs  SkylightSignInFailure.cs
+  Extensions/ISkylightExtension.cs    Name + CreateCommands()
+src/Skylight.Scheduling/
+  Launchd/LaunchdInstaller.cs  LaunchdException.cs  NativeUid.cs
+src/Skylight.Extensions.PhotoSync/
+  PhotoSyncExtension.cs               the commands this extension adds
+  Config/AppConfig.cs                 records: SourceConfig, LimitsConfig, ImageConfig, EmailConfig, AlertsConfig, ScheduleConfig, ...; enum SourceMode
+  Config/ConfigLoader.cs              LoadConfig
   Models/Item.cs  Window.cs  Batch.cs  SkipReason.cs  ItemKind.cs
   Sources/IPhotoSource.cs             + AuthExpiredException
   Sources/LocalFolderSource.cs
-  Sources/Amazon/AmazonPhotosSource.cs  AmazonEndpoints.cs  (Task 12)
+  Sources/Amazon/AmazonPhotosSource.cs  AmazonEndpoints.cs  AmazonDeviceAuth.cs
   Imaging/IHeicConverter.cs  SipsHeicConverter.cs  ImageNormalizer.cs  (+ OversizeException, UnsupportedMediaException)
-  State/StateStore.cs  RunRecord.cs
+  State/StateStore.cs  RunRecord.cs  RecordedUpload.cs
   Batching/BatchPacker.cs             PackResult
-  Mail/MessageBuilder.cs  IMailer.cs  SmtpMailer.cs  SendFailedException.cs
-  Alerts/INotifier.cs  OsascriptNotifier.cs  Alerter.cs  AlertKind.cs  AlertTexts.cs
+  Mail/MessageBuilder.cs
+  Alerts/AlertTexts.cs
+  Delivery/IPhotoDelivery.cs  EmailDelivery.cs  SkylightApiDelivery.cs
+  Rotation/FrameRotator.cs
   Pipeline/SyncPipeline.cs  RunResult.cs  IRunReporter.cs  LockHeldException.cs
-  Launchd/LaunchdInstaller.cs
-  Recording/FixtureRecorder.cs        (Task 12)
+  Recording/FixtureRecorder.cs
   Commands/*.cs                       one static class per CLI command
-tests/SkylightPhotoSync.Tests/
-  SkylightPhotoSync.Tests.csproj      xUnit, SmtpServer
-  TestSupport/MacOnlyFactAttribute.cs  TestHome.cs (temp SKYLIGHT_SYNC_HOME)  FakeProcessRunner.cs  SmtpStub.cs
+src/Skylight.Cli/
+  Skylight.Cli.csproj                 PackAsTool, PackageId SkylightPhotoSync, ToolCommandName skylight-sync
+  Program.cs                          -> App.RunAsync(args, Console.Out, Console.Error)
+  App.cs                              builds the System.CommandLine root from App.Extensions; RunAsync
+  Commands/ImportSecretsCommand.cs
+tests/Directory.Build.props           xUnit setup shared by the *.Tests projects
+tests/Skylight.TestSupport/
+  MacOnlyFactAttribute.cs  TestHome.cs (temp SKYLIGHT_SYNC_HOME)  FakeProcessRunner.cs  SmtpStub.cs  FakeSkylightState.cs  ...
   Fixtures/Images/  tiny.jpg  tiny.png  tiny_rot6.heic  tiny.gif  tiny.mp4
   Fixtures/Amazon/  recorded + redacted JSON (Task 12)
   Fixtures/AmazonAuth/  exchange_cookies.json (recorded) + placeholder_*.json (issue #30)
-  *Tests.cs                           one per module
+tests/Skylight.Core.Tests/  Skylight.Scheduling.Tests/  Skylight.Extensions.PhotoSync.Tests/  Skylight.Cli.Tests/
+  *Tests.cs                           one per module, in the test project of the module's own project
 ```
+
+Names that changed in the restructure (everything else keeps the name its task gives it):
+
+- `ConfigLoader.LoadSecrets` / `WriteSecrets` are now `SecretsToml.Load` / `Write` (Core); `ConfigLoader` keeps `LoadConfig`.
+- `Alerter` takes an `IAlertLog` and `SkylightSignInGate` an `ISkylightSignInLog`; `StateStore` implements both.
+- `LaunchdInstaller.InstallAsync` takes `int intervalMinutes` where it took `AppConfig cfg`.
+- `CommandSupport.KeychainFactory` / `CreateKeychain()` are now on `SecretStores` (Core); `CommandSupport.CreateSecretStore` forwards to `SecretStores.Create`.
+- Namespaces follow the projects: `Skylight.Core.*`, `Skylight.Scheduling.Launchd`, `Skylight.Extensions.PhotoSync.*`, `Skylight.Cli`. The Skylight API client is `Skylight.Core.Api`; `FrameRotator` is `Skylight.Extensions.PhotoSync.Rotation`.
 
 ---
 
@@ -341,7 +367,7 @@ public class AppTests
 - `AmazonPhotosSource`: constructor signature unchanged. With `Secrets.AmazonRefreshToken` set it mints cookies through `ExchangeCookiesAsync` before its first request and once more on the first 401/403 of the run (retrying that request once), sends `x-amzn-sessionid` from the minted `session-id`, and loads every minted cookie for `.amazon.{tld}` and the resolved hosts; without it, the three pasted cookies as before.
 - Secrets file: `[amazon] refresh_token`, `device_serial` (device login) or `session_id`/`ubid_main`/`at_main` (cookies); `[smtp] password` kept by every writer. Neither set present is an error only when Amazon is needed (`not logged in to Amazon Photos; run 'skylight-sync login' first.`, exit 3 from `run`).
 - CLI: `login` (device login: prints the sign-in URL and instructions, reads the pasted `/ap/maplanding` address, registers, proves the login with `WhoAmIAsync`, then writes secrets and clears `needs_login`; prints `Amazon Photos: connected as <name>, N items` and `Device registered as "Skylight Photo Sync"; remove it under Manage Your Content and Devices to revoke.`; any failure after registration deregisters and writes nothing), `login --cookies` (the Task 10/12 paste flow, unchanged), `logout` (deregister, drop the Amazon keys, `needs_login` on), `status` adds `auth: device login | pasted cookies | not logged in`.
-- Recording (Step 7): `AmazonDeviceAuth.ResponseObserver : Action<AmazonResponse>?` reports every successful JSON body with a `Kind*` constant (`exchange_cookies`, …), like `AmazonPhotosSource.ResponseObserver`; `FixtureRecorder.RecordExchangeAsync(AmazonDeviceAuth auth, string refreshToken, string outDir, CancellationToken ct)` calls the exchange once and writes `exchange_cookies.json` with every cookie `Value` and every other string replaced by a placeholder of the same shape (`000-0000000-0000001`, `Atza|redacted_0001`, quotes kept); `record-fixtures --auth [--out DIR]` runs it for the saved device login and nothing else, writing to `tests/SkylightPhotoSync.Tests/Fixtures/AmazonAuth` by default.
+- Recording (Step 7): `AmazonDeviceAuth.ResponseObserver : Action<AmazonResponse>?` reports every successful JSON body with a `Kind*` constant (`exchange_cookies`, …), like `AmazonPhotosSource.ResponseObserver`; `FixtureRecorder.RecordExchangeAsync(AmazonDeviceAuth auth, string refreshToken, string outDir, CancellationToken ct)` calls the exchange once and writes `exchange_cookies.json` with every cookie `Value` and every other string replaced by a placeholder of the same shape (`000-0000000-0000001`, `Atza|redacted_0001`, quotes kept); `record-fixtures --auth [--out DIR]` runs it for the saved device login and nothing else, writing to `tests/Skylight.TestSupport/Fixtures/AmazonAuth` by default.
 
 - [x] **Step 1: Write failing tests** with `ScriptedHandler` and `placeholder_*.json` fixtures: `SignInUrl_has_pkce_and_device_client_id`, `ParseAuthorizationCode_extracts_code_and_rejects_missing`, `Register_posts_expected_body_and_parses_tokens`, `Exchange_posts_form_and_loads_cookies`, `Exchange_401_throws_AuthExpired`, `Source_refreshes_cookies_before_first_request`, `Source_retries_once_after_401_then_throws`, `Source_without_refresh_token_uses_cookies_unchanged`, `Login_device_flow_writes_refresh_token_not_password`, `Login_failure_after_register_deregisters_and_writes_nothing`, `Logout_deregisters_and_clears_amazon_keys`, `Secrets_roundtrip_refresh_token`; every command test asserts no fake token reaches output or the log.
 - [x] **Step 2–4: fail → implement → green. Step 5: Docs** (`docs/cookies.md` leads with the device login, cookies as the fallback; `docs/setup.md` step 4/5; `docs/troubleshooting.md`; README; `docs/research-notes.md` "Device login (issue #30)").

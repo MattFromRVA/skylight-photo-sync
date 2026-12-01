@@ -79,7 +79,7 @@ jobs:
             nuget-${{ runner.os }}-
 
       - name: Pack
-        run: dotnet pack src/SkylightPhotoSync -c Release -o artifacts
+        run: dotnet pack src/Skylight.Cli -c Release -o artifacts
 
       - name: Upload package
         uses: actions/upload-artifact@v4
