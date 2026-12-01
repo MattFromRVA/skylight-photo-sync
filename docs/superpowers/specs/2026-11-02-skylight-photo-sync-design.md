@@ -285,8 +285,10 @@ skylight-sync reset --skipped  # only the skipped items; no --yes needed (issue 
 ### 6.10 Repository and quality
 
 - MIT license. Public repo `MattFromRVA/skylight-photo-sync`.
-- .NET 10 solution: `src/SkylightPhotoSync` (console app, packed as a global tool) and
-  `tests/SkylightPhotoSync.Tests` (xUnit). `TreatWarningsAsErrors`, nullable enabled,
+- .NET 10 solution: a shared `src/Skylight.Core`, `src/Skylight.Scheduling`, the
+  `src/Skylight.Extensions.PhotoSync` extension and the `src/Skylight.Cli` host (console app, packed
+  as a global tool), each with an xUnit project under `tests/` (restructured 2026-11-30; see
+  `2026-11-30-skylight-extensions-restructure-design.md`). `TreatWarningsAsErrors`, nullable enabled,
   `dotnet format --verify-no-changes` in CI. GitHub Actions runs build, format check and
   tests on push and PR (no network, no secrets). Tests that need macOS tools (`sips`,
   `osascript`, `launchctl`) are skipped on Linux via a `MacOnlyFact` attribute; the
@@ -384,7 +386,7 @@ only Matt can provide, and the reference library is two years stale. Therefore:
   working before Amazon is touched.
 - The Amazon client ships with a `skylight-sync record-fixtures` command that calls each
   endpoint once, redacts ids and personal fields, and writes JSON fixtures under
-  `tests/SkylightPhotoSync.Tests/Fixtures/Amazon/`. Matt runs it once after `login`; the recorded fixtures then
+  `tests/Skylight.TestSupport/Fixtures/Amazon/`. Matt runs it once after `login`; the recorded fixtures then
   drive the offline tests.
 - The Amazon client issue is the last in the v1 milestone and is marked as needing Matt's
   participation for verification.

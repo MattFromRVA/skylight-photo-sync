@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Skylight.Extensions.PhotoSync/Skylight.Extensions.PhotoSync.csproj" />
+  </ItemGroup>
+
+</Project>

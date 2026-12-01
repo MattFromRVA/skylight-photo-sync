@@ -34,6 +34,15 @@ default and the way to send photos: see
 [setup step 14](docs/setup.md#14-unverified-add-photos-through-skylights-app-api), [Phase 2 of the plan](docs/superpowers/plans/2026-11-02-skylight-photo-sync-v1.md#phase-2-skylight-api-delivery-decided-2026-11-16)
 and spec §6.11.
 
+## More than photos
+
+Photo sync is the first of several planned add-ons for the Skylight Calendar (next idea: a daily
+message listing the day's to-dos). The code is laid out for that: a shared core
+(`src/Skylight.Core`), one project per add-on (`src/Skylight.Extensions.*`), and a small host
+(`src/Skylight.Cli`) that ships them all as the one `skylight-sync` tool. Nothing about installing
+or running photo sync changed. Details:
+[the restructure design](docs/superpowers/specs/2026-11-30-skylight-extensions-restructure-design.md).
+
 ## Quick start
 
 The tool is a .NET global tool called `skylight-sync`. You need macOS and the
@@ -55,7 +64,7 @@ Or pack it from a clone and install from the local package folder:
 ```bash
 git clone https://github.com/MattFromRVA/skylight-photo-sync.git
 cd skylight-photo-sync
-dotnet pack src/SkylightPhotoSync -c Release -o ./artifacts
+dotnet pack src/Skylight.Cli -c Release -o ./artifacts
 dotnet tool install --global SkylightPhotoSync --add-source ./artifacts
 skylight-sync --help
 ```
@@ -156,7 +165,7 @@ Amazon account and refreshes its own session before every run
 ([issue #30](https://github.com/MattFromRVA/skylight-photo-sync/issues/30)). On a live account
 `login`, `run --dry-run` and `status` worked as documented, and the per-run cookie exchange is
 tested against a redacted recording made by `skylight-sync record-fixtures --auth`
-(`tests/SkylightPhotoSync.Tests/Fixtures/AmazonAuth/exchange_cookies.json`). `login --cookies`
+(`tests/Skylight.TestSupport/Fixtures/AmazonAuth/exchange_cookies.json`). `login --cookies`
 remains as the fallback.
 
 In progress: adding photos through Skylight's app API (plan Phase 2). The delivery setting,

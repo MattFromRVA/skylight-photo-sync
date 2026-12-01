@@ -1,5 +1,5 @@
-// Makes tests/SkylightPhotoSync.Tests/Fixtures/Images/tiny.mp4: a 64x48, 2-frame H.264 MP4 under 1 KB.
-// Run once on macOS: swiftc -O scripts/make-tiny-mp4.swift -o /tmp/mkmp4 && /tmp/mkmp4 tests/SkylightPhotoSync.Tests/Fixtures/Images/tiny.mp4
+// Makes tests/Skylight.TestSupport/Fixtures/Images/tiny.mp4: a 64x48, 2-frame H.264 MP4 under 1 KB.
+// Run once on macOS: swiftc -O scripts/make-tiny-mp4.swift -o /tmp/mkmp4 && /tmp/mkmp4 tests/Skylight.TestSupport/Fixtures/Images/tiny.mp4
 // The output is committed as a static fixture; scripts/make-fixtures.sh does not regenerate it.
 import AVFoundation
 import CoreVideo

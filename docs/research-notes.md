@@ -37,7 +37,7 @@
 ## Amazon Drive v1, verified 2026-11-06
 
 Probed live with curl against a us-east-1 account on amazon.com, then pinned by the recorded
-fixtures under `tests/SkylightPhotoSync.Tests/Fixtures/Amazon/` and `AmazonEndpointsTests`.
+fixtures under `tests/Skylight.TestSupport/Fixtures/Amazon/` and `AmazonEndpointsTests`.
 
 - **Discovery.** `GET https://www.amazon.com/drive/v1/account/endpoint` returns `metadataUrl`
   (`https://cdws.us-east-1.amazonaws.com/drive/v1/`), `contentUrl`
@@ -91,11 +91,11 @@ Implemented 2026-11-06 from the sources below and run against a live amazon.com 
   `extensions.customer_info.name`; `login` printed `Amazon Photos: connected as <name>, 52067
   items` (the name is `customer_info.name`, since the Drive root node has none) and `Device
   registered as "Skylight Photo Sync"`. This step runs once per login with a single-use code and
-  cannot be replayed to record, so `tests/SkylightPhotoSync.Tests/Fixtures/AmazonAuth/placeholder_auth_register.json`
+  cannot be replayed to record, so `tests/Skylight.TestSupport/Fixtures/AmazonAuth/placeholder_auth_register.json`
   stays hand-written and labelled `_placeholder`, with its cookie entries aligned to the
   serialisation seen in the exchange.
 - **Cookie exchange**, recorded by `skylight-sync record-fixtures --auth` as
-  `tests/SkylightPhotoSync.Tests/Fixtures/AmazonAuth/exchange_cookies.json` (every value replaced by
+  `tests/Skylight.TestSupport/Fixtures/AmazonAuth/exchange_cookies.json` (every value replaced by
   a placeholder of the same shape): the cookies are keyed `response.tokens.cookies[".amazon.com"]`,
   in the order `session-id`, `ubid-main`, `session-token`, `x-main`, `at-main`, `sess-at-main`;
   `Secure`/`HttpOnly` are JSON booleans, not strings; `x-main`, `at-main` **and** `sess-at-main`
